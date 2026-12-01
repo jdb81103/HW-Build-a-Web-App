@@ -49,3 +49,11 @@ Result: the fix was applied; no build was run.
 Changes: restored a geographic basemap in `index.html` using CARTO's hosted light tiles with OpenStreetMap/CARTO attribution. The blocked public OSM tile endpoint remains removed, while the basin boundary and gage markers stay interactive above the basemap.
 
 Result: the geographic map layer was restored; no build was run.
+
+## Prompt 7 — basemap API-key watermark
+
+> Fix the map screenshot showing CARTO's “API KEY REQUIRED” watermark.
+
+Changes: replaced the CARTO basemap with Esri's public World Street Map tile service, retaining attribution and removing the API-key requirement. The blocked OSM tile endpoint is still not used.
+
+Result: the API-key watermark fix was applied; no build was run.
