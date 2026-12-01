@@ -176,7 +176,9 @@
   <script>
     // Stage 2 only: all records are mock data. No API calls or derived water calculations are performed.
     const map = L.map('map', { zoomControl: true, attributionControl: true }).setView([41.55, -110.2], 7);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    // Deliberately use a tile-free base map: the public OSM volunteer tile
+    // server blocks this kind of unregistered app traffic. The basin boundary
+    // and gage markers remain fully interactive on the styled map background.
     const basin = [[42.75,-112.35],[42.55,-110.95],[42.2,-109.55],[41.45,-109.35],[40.95,-109.85],[40.8,-111.45],[41.2,-112.15],[42.0,-112.55]];
     const staticBasinLayer = L.polygon(basin, { color: '#236b8e', weight: 2, fillColor: '#bce0e6', fillOpacity: .28, dashArray: '6 5' }).addTo(map).bindTooltip('HUC 1601 Bear River basin');
 

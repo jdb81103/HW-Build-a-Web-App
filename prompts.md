@@ -33,3 +33,11 @@ Result: the file update and commit worked.
 Changes: updated `spec.md` to specify a Python 3/Tkinter desktop application, including its UI layout, optional map/chart components, threaded network requests, modern USGS API data layer, validation case, and desktop-oriented definition of done. No build was run.
 
 Result: the specification update worked; commit completed.
+
+## Prompt 5 — blocked map tiles
+
+> Fix the blocked OpenStreetMap tile display shown in the screenshot.
+
+Changes: removed the public OpenStreetMap volunteer tile-server request from `index.html`. The Leaflet map now uses its styled basin background with the USGS basin boundary and gage markers, avoiding the 403 tile-policy error while preserving map interaction.
+
+Result: the fix was applied; no build was run.
