@@ -24,4 +24,4 @@ This file records the prompts used to develop and correct the Bear River Gage Ex
 
 Changes: added the top-level `AGENTS.md` with the exact two requested lines and recorded this request here. No build or other verification was run, per request.
 
-Result: the file update worked; commit pending.
+Result: the file update and commit worked.
