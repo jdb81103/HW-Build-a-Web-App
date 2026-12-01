@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bear River Gage Explorer</title>
+  <meta name="description" content="Stage 2 mockup for exploring USGS streamgages in the Bear River basin." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <style>
+    :root {
+      --ink: #172a3a;
+      --muted: #607386;
+      --soft: #eef3f6;
+      --line: #d8e1e7;
+      --panel: #ffffff;
+      --canvas: #f7f9fa;
+      --red: #c94b4b;
+      --red-dark: #963c40;
+      --blue: #236b8e;
+      --blue-light: #d8eef5;
+      --green: #347b68;
+      --amber: #c28a37;
+      --shadow: 0 12px 30px rgba(34, 58, 73, .08);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); font-family: "DM Sans", system-ui, sans-serif; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #3f9ac1; outline-offset: 2px; }
+    .mono { font-family: "DM Mono", monospace; }
+    .eyebrow { color: var(--red-dark); font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .muted { color: var(--muted); }
+
+    header { background: var(--panel); border-bottom: 1px solid var(--line); }
+    .topbar { max-width: 1500px; margin: 0 auto; padding: 18px 28px 14px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--red); color: white; font-weight: 700; letter-spacing: -.08em; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(1.15rem, 2vw, 1.55rem); letter-spacing: -.03em; }
+    .subtitle { margin-top: 3px; color: var(--muted); font-size: .84rem; }
+    .source-badge { color: var(--muted); font-size: .76rem; text-align: right; }
+    .source-badge strong { color: var(--ink); display: block; }
+
+    main { max-width: 1500px; margin: 0 auto; padding: 24px 28px 38px; }
+    .intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
+    .intro h2 { margin-top: 5px; font-size: 1.7rem; letter-spacing: -.04em; }
+    .intro p { max-width: 720px; color: var(--muted); line-height: 1.55; font-size: .9rem; }
+    .stage-tag { padding: 7px 10px; border: 1px solid #f0cccc; border-radius: 999px; color: var(--red-dark); background: #fff8f8; font-size: .74rem; white-space: nowrap; }
+
+    .controls { display: grid; grid-template-columns: minmax(230px, 1.5fr) repeat(3, minmax(150px, .75fr)) auto; gap: 12px; align-items: end; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+    label { display: grid; gap: 6px; color: var(--muted); font-size: .74rem; font-weight: 700; }
+    input[type="search"], select { width: 100%; padding: 10px 11px; color: var(--ink); border: 1px solid #bdcbd4; border-radius: 7px; background: white; }
+    .control-actions { display: flex; gap: 8px; }
+    .button { min-height: 40px; padding: 0 13px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: white; font-weight: 700; font-size: .78rem; white-space: nowrap; }
+    .button.primary { border-color: var(--red); color: white; background: var(--red); }
+    .button:hover { border-color: var(--blue); }
+    .switch-row { display: flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ink); font-size: .78rem; font-weight: 600; }
+    .switch-row input { width: 17px; height: 17px; accent-color: var(--red); }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(330px, .65fr); gap: 16px; margin-top: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+    .map-card { position: relative; min-height: 650px; overflow: hidden; }
+    #map { height: 100%; min-height: 650px; background: #d9e8e5; }
+    .map-overlay { position: absolute; z-index: 500; left: 16px; top: 16px; max-width: 235px; padding: 12px; border: 1px solid rgba(216,225,231,.92); border-radius: 9px; background: rgba(255,255,255,.94); box-shadow: 0 5px 20px rgba(26, 48, 61, .14); }
+    .map-overlay h3 { font-size: .86rem; }
+    .map-overlay p { margin-top: 3px; color: var(--muted); font-size: .72rem; line-height: 1.4; }
+    .map-legend { position: absolute; z-index: 500; right: 16px; bottom: 16px; width: 205px; padding: 12px; border: 1px solid rgba(216,225,231,.92); border-radius: 9px; background: rgba(255,255,255,.95); box-shadow: 0 5px 20px rgba(26, 48, 61, .14); }
+    .map-legend h3 { margin-bottom: 8px; font-size: .76rem; }
+    .legend-item { display: flex; align-items: center; gap: 7px; margin-top: 6px; color: var(--muted); font-size: .7rem; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 0 1px rgba(23,42,58,.2); }
+    .dot.low { background: #5b8db3; } .dot.below { background: #74afae; } .dot.normal { background: #5f966c; } .dot.above { background: #c28a37; } .dot.high { background: #c95b4e; } .dot.unknown { background: #8d9ba5; }
+
+    .side { display: grid; grid-template-rows: auto auto 1fr; min-width: 0; }
+    .panel-head { padding: 18px 18px 14px; border-bottom: 1px solid var(--line); }
+    .panel-head h2 { margin-top: 4px; font-size: 1.1rem; }
+    .panel-head p { margin-top: 4px; color: var(--muted); font-size: .78rem; }
+    .gage-list { max-height: 214px; overflow: auto; border-bottom: 1px solid var(--line); }
+    .gage-item { width: 100%; display: flex; justify-content: space-between; gap: 10px; padding: 12px 18px; text-align: left; border: 0; border-bottom: 1px solid #edf1f3; background: white; color: var(--ink); }
+    .gage-item:hover, .gage-item.active { background: #f0f7f8; }
+    .gage-item.active { box-shadow: inset 3px 0 var(--red); }
+    .gage-name { font-weight: 700; font-size: .8rem; }
+    .gage-meta { margin-top: 3px; color: var(--muted); font-size: .7rem; }
+    .gage-value { color: var(--blue); font: 500 .76rem "DM Mono", monospace; white-space: nowrap; }
+
+    .details { padding: 18px; overflow: auto; }
+    .detail-title { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+    .detail-title h2 { font-size: 1.2rem; letter-spacing: -.025em; }
+    .status { padding: 5px 8px; border-radius: 999px; color: #28624e; background: #e3f3ec; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+    .site-number { margin-top: 3px; color: var(--muted); font-size: .74rem; }
+    .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 15px; }
+    .metric { padding: 11px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfc; }
+    .metric-label { color: var(--muted); font-size: .67rem; }
+    .metric-value { margin-top: 5px; font-size: 1rem; font-weight: 700; }
+    .metric-value.flow { color: var(--blue); font: 500 1.1rem "DM Mono", monospace; }
+    .metric-value small { color: var(--muted); font: 400 .68rem "DM Sans", sans-serif; }
+    .detail-link { display: inline-block; margin-top: 14px; color: var(--red-dark); font-size: .78rem; font-weight: 700; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; margin-bottom: 8px; }
+    .section-heading h3 { font-size: .83rem; }
+    .section-heading span { color: var(--muted); font-size: .68rem; }
+    .chart { width: 100%; height: 180px; padding: 8px 6px 2px; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(#fff, #f7fbfc); }
+    .chart svg { width: 100%; height: 100%; overflow: visible; }
+    .chart-label { fill: #758997; font: 10px "DM Sans", sans-serif; }
+    .chart-grid { stroke: #dfe8ec; stroke-width: 1; stroke-dasharray: 3 4; }
+    .chart-line { fill: none; stroke: var(--blue); stroke-width: 2.5; }
+    .chart-area { fill: #d9eef4; opacity: .8; }
+    .replay { padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfc; }
+    .replay label { color: var(--ink); font-size: .72rem; }
+    input[type="range"] { width: 100%; accent-color: var(--red); }
+    .replay-note { display: flex; justify-content: space-between; margin-top: 4px; color: var(--muted); font-size: .68rem; }
+    .compare { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 11px; border: 1px dashed #bdcbd4; border-radius: 8px; }
+    .compare p { color: var(--muted); font-size: .72rem; line-height: 1.35; }
+    footer { max-width: 1500px; margin: 0 auto; padding: 0 28px 28px; color: var(--muted); font-size: .7rem; }
+    footer a { color: var(--red-dark); }
+    @media (max-width: 1050px) { .controls { grid-template-columns: repeat(2, 1fr); } .control-actions { grid-column: span 2; } .workspace { grid-template-columns: 1fr; } .map-card, #map { min-height: 520px; } }
+    @media (max-width: 620px) { .topbar, main, footer { padding-left: 16px; padding-right: 16px; } .source-badge { display: none; } .intro { display: block; } .stage-tag { display: inline-block; margin-top: 12px; } .controls { grid-template-columns: 1fr; } .control-actions { grid-column: auto; } .control-actions .button { flex: 1; } .map-legend { right: 10px; bottom: 10px; width: 175px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">BR</div>
+        <div><h1>Bear River Gage Explorer</h1><div class="subtitle">A field guide to current water conditions in HUC 1601</div></div>
+      </div>
+      <div class="source-badge"><strong>USGS Water Data for the Nation</strong>Live data explorer · current API</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <div><div class="eyebrow">Bear River Basin · Utah · Idaho · Wyoming</div><h2>Find a gage, follow the river.</h2><p>Explore recent streamflow across the Bear River basin. Select a site to review its latest reading, location details, and a year of daily flow.</p></div>
+      <div class="stage-tag">Stages 3–6 · live data + validation</div>
+    </div>
+
+    <section class="controls" aria-label="Gage filters">
+      <label>Search by gage name or site number<input id="search" type="search" placeholder="Try “Bear River” or “10011500”" /></label>
+      <label>State<select id="state"><option>All states</option><option>Utah</option><option>Idaho</option><option>Wyoming</option></select></label>
+      <label>Flow category<select id="category"><option>All categories</option><option>Well below normal</option><option>Below normal</option><option>Normal</option><option>Above normal</option><option>Well above normal</option><option>Not available</option></select></label>
+      <label>Updated within<select id="recency"><option>Any time</option><option>1 hour</option><option>6 hours</option><option>24 hours</option><option>7 days</option></select></label>
+      <div class="switch-row"><input id="historical" type="checkbox" /><label for="historical" style="display:inline; color:var(--ink);">Show historical sites</label></div>
+      <div class="control-actions"><button class="button" id="reset" type="button">Reset filters</button><button class="button primary" id="fit" type="button">Fit to basin</button></div>
+    </section>
+
+    <section class="workspace">
+      <div class="card map-card" aria-label="Bear River basin map">
+        <div id="map"></div>
+        <div class="map-overlay"><div class="eyebrow">Live data network</div><h3>HUC 1601 · Bear River</h3><p id="map-status">Loading the USGS basin boundary and streamgages…</p><button id="retry" class="button" type="button" hidden style="margin-top:8px;min-height:32px;">Retry data load</button></div>
+        <div class="map-legend"><h3>Today's flow vs. normal</h3><div class="legend-item"><span class="dot low"></span> Well below normal</div><div class="legend-item"><span class="dot below"></span> Below normal</div><div class="legend-item"><span class="dot normal"></span> Normal</div><div class="legend-item"><span class="dot above"></span> Above normal</div><div class="legend-item"><span class="dot high"></span> Well above normal</div><div class="legend-item"><span class="dot unknown"></span> Statistics unavailable</div></div>
+      </div>
+
+      <aside class="card side" aria-label="Gage explorer panel">
+        <div class="panel-head"><div class="eyebrow">Selected network</div><h2>Active Bear River gages</h2><p><span id="gage-count">4</span> sites shown · updated within 24 hours</p></div>
+        <div class="gage-list" id="gage-list">
+          <div id="gage-items"></div>
+        </div>
+        <div class="details">
+          <div class="detail-title"><div><div class="eyebrow">Gage details</div><h2 id="detail-name">Bear River near Utah-Wyoming State Line</h2><div class="site-number mono" id="detail-site">USGS 10011500</div></div><span class="status">Recent reading</span></div>
+          <div class="metric-grid"><div class="metric"><div class="metric-label">Latest streamflow</div><div class="metric-value flow" id="current-flow">— <small>cfs</small></div></div><div class="metric"><div class="metric-label">Reading time</div><div class="metric-value" id="reading-time">Loading…</div></div><div class="metric"><div class="metric-label">Drainage area</div><div class="metric-value" id="drainage-area">— <small>sq mi</small></div></div><div class="metric"><div class="metric-label">Coordinates</div><div class="metric-value mono" id="coordinates" style="font-size:.76rem;">—</div></div><div class="metric"><div class="metric-label">Flow status</div><div class="metric-value" id="flow-status">Not available</div></div><div class="metric"><div class="metric-label">Mean daily flow</div><div class="metric-value" id="annual-mean">— <small>cfs</small></div></div></div>
+          <a class="detail-link" id="usgs-link" href="https://waterdata.usgs.gov/" target="_blank" rel="noreferrer">Open official USGS gage page ↗</a>
+          <div class="section-heading"><h3>Daily mean flow · previous 12 months</h3><span>placeholder series</span></div>
+          <div class="chart" id="hydrograph" role="img" aria-label="One-year daily mean flow hydrograph"><p class="muted" style="padding:30px 12px;font-size:.78rem;">Select a gage to load daily flow.</p></div>
+          <div class="section-heading"><h3>Runoff replay</h3><span>optional exploration</span></div>
+          <div class="replay"><label for="replay">Spring runoff window — selected day<input id="replay" type="range" min="0" max="100" value="42" /></label><div class="replay-note"><span>Mar 01</span><span id="replay-value">Apr 12, 2025</span><span>Jul 31</span></div></div>
+          <div class="compare"><p id="compare-summary"><strong>Compare two gages</strong><br>Choose another site to view synchronized hydrographs.</p><select id="compare-site" aria-label="Second gage for comparison" style="max-width:145px;padding:8px;border:1px solid var(--line);border-radius:7px;"><option value="">Choose gage</option></select></div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <footer>Data source: <a href="https://waterdata.usgs.gov/" target="_blank" rel="noreferrer">USGS Water Data for the Nation</a> · Live values are provisional where identified by USGS · Basin boundary: USGS Watershed Boundary Dataset.</footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    // Stage 2 only: all records are mock data. No API calls or derived water calculations are performed.
+    const map = L.map('map', { zoomControl: true, attributionControl: true }).setView([41.55, -110.2], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    const basin = [[42.75,-112.35],[42.55,-110.95],[42.2,-109.55],[41.45,-109.35],[40.95,-109.85],[40.8,-111.45],[41.2,-112.15],[42.0,-112.55]];
+    const staticBasinLayer = L.polygon(basin, { color: '#236b8e', weight: 2, fillColor: '#bce0e6', fillOpacity: .28, dashArray: '6 5' }).addTo(map).bindTooltip('HUC 1601 Bear River basin');
+
+    const gages = [
+      { site: '10011500', name: 'Bear River near Utah-Wyoming State Line', state: 'Wyoming', lat: 41.39, lng: -110.54, flow: '1,240', area: '2,010', coords: '41.390° N\\n110.540° W', category: 'Normal', recency: '1 hour', color: '#5f966c', historical: false },
+      { site: '10039500', name: 'Bear River at Evanston', state: 'Wyoming', lat: 41.27, lng: -110.96, flow: '782', area: '1,540', coords: '41.270° N\\n110.960° W', category: 'Above normal', recency: '6 hours', color: '#c28a37', historical: false },
+      { site: '10068500', name: 'Bear River near Randolph', state: 'Utah', lat: 41.10, lng: -111.18, flow: '614', area: '1,120', coords: '41.100° N\\n111.180° W', category: 'Below normal', recency: '24 hours', color: '#74afae', historical: false },
+      { site: '10105900', name: 'Bear River near Collinston', state: 'Utah', lat: 41.77, lng: -112.09, flow: '1,980', area: '6,830', coords: '41.770° N\\n112.090° W', category: 'Well above normal', recency: '1 hour', color: '#c95b4e', historical: false },
+      { site: '10055000', name: 'Smiths Fork near Cokeville', state: 'Wyoming', lat: 42.08, lng: -110.98, flow: '—', area: '440', coords: '42.080° N\\n110.980° W', category: 'Not available', recency: '7 days', color: '#8d9ba5', historical: true },
+      { site: '10109000', name: 'Bear River at Corinne', state: 'Utah', lat: 41.56, lng: -112.11, flow: '—', area: '7,500', coords: '41.560° N\\n112.110° W', category: 'Not available', recency: '7 days', color: '#8d9ba5', historical: true }
+    ];
+    let selectedSite = '10011500';
+    let markerLayers = [];
+
+    // Calculation helpers: these only decide which mock records are eligible; they do not draw UI.
+    function calculateSearchMatch(gage, searchText) {
+      const query = searchText.trim().toLowerCase();
+      return !query || gage.name.toLowerCase().includes(query) || gage.site.includes(query);
+    }
+    function calculateRecencyMatch(gage, selectedRecency) {
+      if (selectedRecency === 'Any time') return true;
+      const order = { '1 hour': 1, '6 hours': 2, '24 hours': 3, '7 days': 4 };
+      return order[gage.recency] <= order[selectedRecency];
+    }
+    function calculateFilteredGages() {
+      const searchText = document.getElementById('search').value;
+      const state = document.getElementById('state').value;
+      const category = document.getElementById('category').value;
+      const recency = document.getElementById('recency').value;
+      const showHistorical = document.getElementById('historical').checked;
+      return gages.filter(gage => (showHistorical || !gage.historical) && calculateSearchMatch(gage, searchText) && (state === 'All states' || gage.state === state) && (category === 'All categories' || gage.category === category) && calculateRecencyMatch(gage, recency));
+    }
+    function calculateSelectedGage(site) { return gages.find(gage => gage.site === site) || gages[0]; }
+
+    // Drawing/rendering functions: these update the interface using the current mock state.
+    function renderGageList(filteredGages) {
+      const list = document.getElementById('gage-items');
+      list.innerHTML = '';
+      filteredGages.forEach(gage => {
+        const button = document.createElement('button');
+        button.className = 'gage-item' + (gage.site === selectedSite ? ' active' : '');
+        button.type = 'button';
+        button.dataset.site = gage.site;
+        button.innerHTML = '<span><span class="gage-name">' + gage.name + '</span><span class="gage-meta">' + gage.site + ' · ' + gage.state + (gage.historical ? ' · historical' : '') + '</span></span><span class="gage-value">' + gage.flow + ' ' + (gage.flow === '—' ? '' : 'cfs') + '</span>';
+        button.addEventListener('click', () => selectGage(gage.site));
+        list.appendChild(button);
+      });
+      document.getElementById('gage-count').textContent = filteredGages.length;
+      if (!filteredGages.length) list.innerHTML = '<p class="muted" style="padding:16px;font-size:.78rem;">No mock gages match these filters.</p>';
+    }
+    function renderMapMarkers(filteredGages) {
+      markerLayers.forEach(marker => map.removeLayer(marker));
+      markerLayers = filteredGages.map(gage => L.circleMarker([gage.lat, gage.lng], { radius: gage.site === selectedSite ? 10 : 8, color: '#fff', weight: 2, fillColor: gage.color, fillOpacity: 1 }).addTo(map).bindTooltip(gage.name).on('click', () => selectGage(gage.site)));
+    }
+    function renderDetails(gage) {
+      document.getElementById('detail-name').textContent = gage.name;
+      document.getElementById('detail-site').textContent = 'USGS ' + gage.site;
+      document.getElementById('current-flow').firstChild.textContent = gage.flow + ' ';
+      document.querySelectorAll('.metric-value')[2].firstChild.textContent = gage.area + ' ';
+      document.querySelectorAll('.metric-value')[3].innerHTML = gage.coords.replace('\\n', '<br>');
+      document.querySelector('.status').textContent = gage.historical ? 'Historical site' : 'Recent reading';
+    }
+    function renderApp() {
+      const filteredGages = calculateFilteredGages();
+      if (filteredGages.length && !filteredGages.some(gage => gage.site === selectedSite)) selectedSite = filteredGages[0].site;
+      renderGageList(filteredGages);
+      renderMapMarkers(filteredGages);
+      renderDetails(calculateSelectedGage(selectedSite));
+    }
+    function selectGage(site) {
+      selectedSite = site;
+      renderApp();
+    }
+
+    ['search', 'state', 'category', 'recency', 'historical'].forEach(id => document.getElementById(id).addEventListener('input', renderApp));
+    document.getElementById('reset').addEventListener('click', () => { document.getElementById('search').value = ''; document.getElementById('state').selectedIndex = 0; document.getElementById('category').selectedIndex = 0; document.getElementById('recency').selectedIndex = 0; document.getElementById('historical').checked = false; selectedSite = '10011500'; renderApp(); });
+    document.getElementById('fit').addEventListener('click', () => map.fitBounds(L.latLngBounds(basin), { padding: [20,20] }));
+    const oldCompareButton = document.getElementById('compare');
+    if (oldCompareButton) oldCompareButton.addEventListener('click', () => alert('Comparison is loading from the live data layer.'));
+    document.getElementById('replay').addEventListener('input', event => { const labels = ['Mar 01, 2025','Mar 22, 2025','Apr 12, 2025','May 03, 2025','May 24, 2025','Jun 14, 2025','Jul 05, 2025','Jul 31, 2025']; document.getElementById('replay-value').textContent = labels[Math.min(labels.length - 1, Math.floor(event.target.value / 100 * labels.length))]; });
+    renderApp();
+
+    // Live data layer for Stages 3–6. This uses only the modern USGS Water Data APIs.
+    const API_ROOT = 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/';
+    const WBD_URL = 'https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/2/query?where=HUC4%3D%271601%27&outFields=HUC4%2CNAME&returnGeometry=true&f=geojson';
+    const liveCache = new Map();
+    let liveGages = [];
+    let liveMarkers = [];
+    let liveBoundary = null;
+    let selectedLiveSite = new URLSearchParams(location.search).get('site') || '10011500';
+    let compareLiveSite = '';
+    let replayPosition = 42;
+
+    async function fetchWithTimeout(url, label) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error(label + ' returned HTTP ' + response.status);
+        return await response.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    function calculateMedian(values) {
+      const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+      if (!sorted.length) return null;
+      const middle = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+    }
+    function calculateAnnualMean(values) {
+      const recent = values.filter(item => item.date >= new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10));
+      const usable = recent.map(item => item.value).filter(Number.isFinite);
+      return usable.length ? usable.reduce((sum, value) => sum + value, 0) / usable.length : null;
+    }
+    function calculateNormalForDate(values, dateString) {
+      if (!values.length) return null;
+      const target = new Date(dateString + 'T00:00:00Z');
+      const targetDay = Date.UTC(2000, target.getUTCMonth(), target.getUTCDate());
+      const nearby = values.filter(item => {
+        const date = new Date(item.date + 'T00:00:00Z');
+        const day = Date.UTC(2000, date.getUTCMonth(), date.getUTCDate());
+        const distance = Math.abs(day - targetDay) / 86400000;
+        return Math.min(distance, 366 - distance) <= 14;
+      }).map(item => item.value);
+      return calculateMedian(nearby);
+    }
+    function calculateFlowCategory(current, normal) {
+      if (!Number.isFinite(current) || !Number.isFinite(normal) || normal <= 0) return { label: 'Not available', ratio: null, color: '#8d9ba5' };
+      const ratio = current / normal;
+      if (ratio < .5) return { label: 'Well below normal', ratio, color: '#5b8db3' };
+      if (ratio < .8) return { label: 'Below normal', ratio, color: '#74afae' };
+      if (ratio <= 1.2) return { label: 'Normal', ratio, color: '#5f966c' };
+      if (ratio <= 2) return { label: 'Above normal', ratio, color: '#c28a37' };
+      return { label: 'Well above normal', ratio, color: '#c95b4e' };
+    }
+    function calculateFreshness(timestamp) {
+      if (!timestamp) return 'No recent reading';
+      const minutes = Math.max(0, Math.round((Date.now() - new Date(timestamp).getTime()) / 60000));
+      if (minutes < 60) return 'Updated ' + minutes + ' min ago';
+      const hours = Math.round(minutes / 60);
+      return 'Updated ' + hours + ' hr ago';
+    }
+    function calculatePeakLag(primary, comparison) {
+      const first = primary.filter(item => Number.isFinite(item.value)).reduce((best, item) => !best || item.value > best.value ? item : best, null);
+      const second = comparison.filter(item => Number.isFinite(item.value)).reduce((best, item) => !best || item.value > best.value ? item : best, null);
+      if (!first || !second) return null;
+      return Math.round((new Date(second.date) - new Date(first.date)) / 86400000);
+    }
+    function calculateChartPoints(values, width, height) {
+      const usable = values.filter(item => Number.isFinite(item.value));
+      if (!usable.length) return { points: [], min: 0, max: 1 };
+      const rawMin = Math.min(...usable.map(item => item.value));
+      const rawMax = Math.max(...usable.map(item => item.value));
+      const min = Math.max(0, rawMin - (rawMax - rawMin || 1) * .08);
+      const max = rawMax + (rawMax - rawMin || 1) * .08;
+      const points = usable.map((item, index) => {
+        const x = 42 + (index / Math.max(1, usable.length - 1)) * (width - 54);
+        const y = height - 24 - ((item.value - min) / Math.max(1, max - min)) * (height - 46);
+        return { x, y, value: item.value, date: item.date };
+      });
+      return { points, min, max };
+    }
+    function formatNumber(value, digits = 0) { return Number.isFinite(value) ? value.toLocaleString(undefined, { maximumFractionDigits: digits }) : '—'; }
+    function formatDateTime(value) { return value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—'; }
+
+    async function loadBoundary() {
+      const data = await fetchWithTimeout(WBD_URL, 'USGS WBD boundary');
+      if (liveBoundary) map.removeLayer(liveBoundary);
+      staticBasinLayer.remove();
+      liveBoundary = L.geoJSON(data, { style: { color: '#236b8e', weight: 2, fillColor: '#bce0e6', fillOpacity: .28, dashArray: '6 5' } }).addTo(map).bindTooltip('HUC 1601 Bear River basin');
+      map.fitBounds(liveBoundary.getBounds(), { padding: [20, 20] });
+    }
+    async function loadLocations() {
+      const params = new URLSearchParams({ f: 'json', hydrologic_unit_code: '1601', agency_code: 'USGS', site_type_code: 'ST', limit: '1000' });
+      const data = await fetchWithTimeout(API_ROOT + 'monitoring-locations/items?' + params, 'USGS monitoring locations');
+      return data.features.map(feature => {
+        const p = feature.properties;
+        const coords = feature.geometry?.coordinates || [];
+        return { site: p.monitoring_location_number, name: p.monitoring_location_name || p.monitoring_location_number, state: p.state_name || 'Unknown', lat: coords[1], lng: coords[0], area: p.drainage_area, timezone: p.time_zone_abbreviation, historical: true, current: null, daily: [], normal: null, flowCategory: { label: 'Not available', ratio: null, color: '#8d9ba5' } };
+      }).filter(gage => Number.isFinite(gage.lat) && Number.isFinite(gage.lng));
+    }
+    async function loadRecentFlows() {
+      const start = new Date(Date.now() - 48 * 3600000).toISOString();
+      const params = new URLSearchParams({ f: 'json', bbox: '-113,40,-109,43', parameter_code: '00060', datetime: start + '/..', sortby: '-time', limit: '10000' });
+      const data = await fetchWithTimeout(API_ROOT + 'continuous/items?' + params, 'USGS continuous values');
+      const latest = new Map();
+      data.features.forEach(feature => {
+        const p = feature.properties;
+        const value = p.value === null ? null : Number(p.value);
+        if (p.monitoring_location_id?.startsWith('USGS-') && p.parameter_code === '00060' && Number.isFinite(value) && !latest.has(p.monitoring_location_id.slice(5))) latest.set(p.monitoring_location_id.slice(5), { value, time: p.time, unit: p.unit_of_measure, approval: p.approval_status, qualifier: p.qualifier });
+      });
+      return latest;
+    }
+    async function loadDaily(site) {
+      if (liveCache.has(site)) return liveCache.get(site);
+      const start = new Date(Date.now() - 730 * 86400000).toISOString().slice(0, 10);
+      const end = new Date().toISOString().slice(0, 10);
+      const params = new URLSearchParams({ f: 'json', monitoring_location_id: 'USGS-' + site, parameter_code: '00060', statistic_id: '00003', datetime: start + '/' + end, limit: '1000' });
+      const data = await fetchWithTimeout(API_ROOT + 'daily/items?' + params, 'USGS daily values for ' + site);
+      const values = data.features.map(feature => ({ date: feature.properties.time, value: feature.properties.value === null ? null : Number(feature.properties.value), approval: feature.properties.approval_status })).filter(item => item.date);
+      liveCache.set(site, values);
+      return values;
+    }
+    async function enrichGages() {
+      const active = liveGages.filter(gage => !gage.historical);
+      await Promise.allSettled(active.map(async gage => {
+        try {
+          gage.daily = await loadDaily(gage.site);
+          const today = new Date().toISOString().slice(0, 10);
+          gage.normal = calculateNormalForDate(gage.daily, today);
+          gage.flowCategory = calculateFlowCategory(gage.current?.value, gage.normal);
+        } catch (error) {
+          gage.dailyError = error.message;
+        }
+      }));
+    }
+    function calculateLiveFilteredGages() {
+      const query = document.getElementById('search').value.trim().toLowerCase();
+      const state = document.getElementById('state').value;
+      const category = document.getElementById('category').value;
+      const recency = document.getElementById('recency').value;
+      const showHistorical = document.getElementById('historical').checked;
+      const recencyHours = { '1 hour': 1, '6 hours': 6, '24 hours': 24, '7 days': 168, 'Any time': Infinity }[recency];
+      return liveGages.filter(gage => {
+        const ageHours = gage.current ? (Date.now() - new Date(gage.current.time).getTime()) / 3600000 : Infinity;
+        return (showHistorical || !gage.historical) && (!query || gage.name.toLowerCase().includes(query) || gage.site.includes(query)) && (state === 'All states' || gage.state === state) && (category === 'All categories' || gage.flowCategory.label === category) && ageHours <= recencyHours;
+      });
+    }
+    function renderLiveList(filtered) {
+      const list = document.getElementById('gage-items');
+      list.innerHTML = '';
+      filtered.forEach(gage => {
+        const button = document.createElement('button');
+        button.className = 'gage-item' + (gage.site === selectedLiveSite ? ' active' : '');
+        button.type = 'button';
+        button.innerHTML = '<span><span class="gage-name">' + gage.name + '</span><span class="gage-meta">' + gage.site + ' · ' + gage.state + (gage.historical ? ' · historical' : '') + '</span></span><span class="gage-value">' + (gage.current ? formatNumber(gage.current.value, 1) + ' cfs' : 'No recent flow') + '</span>';
+        button.addEventListener('click', () => selectLiveGage(gage.site));
+        list.appendChild(button);
+      });
+      document.getElementById('gage-count').textContent = filtered.length;
+      if (!filtered.length) list.innerHTML = '<p class="muted" style="padding:16px;font-size:.78rem;">No USGS streamgages match these filters.</p>';
+    }
+    function renderLiveMarkers(filtered) {
+      liveMarkers.forEach(marker => map.removeLayer(marker));
+      liveMarkers = filtered.map(gage => L.circleMarker([gage.lat, gage.lng], { radius: gage.site === selectedLiveSite ? 10 : 7, color: '#fff', weight: 2, fillColor: gage.flowCategory.color, fillOpacity: 1 }).addTo(map).bindTooltip(gage.name).on('click', () => selectLiveGage(gage.site)));
+    }
+    function renderComparisonOptions() {
+      const select = document.getElementById('compare-site');
+      const options = liveGages.filter(gage => !gage.historical && gage.site !== selectedLiveSite);
+      select.innerHTML = '<option value="">Choose gage</option>' + options.map(gage => '<option value="' + gage.site + '">' + gage.site + ' · ' + gage.name.slice(0, 28) + '</option>').join('');
+      select.value = compareLiveSite;
+    }
+    function renderHydrograph(values, comparisonValues = []) {
+      const chart = document.getElementById('hydrograph');
+      const primary = values.filter(item => Number.isFinite(item.value)).slice(-365);
+      if (!primary.length) { chart.innerHTML = '<p class="muted" style="padding:30px 12px;font-size:.78rem;">No daily streamflow data is available for this gage.</p>'; return; }
+      const width = 500, height = 170;
+      const first = calculateChartPoints(primary, width, height);
+      const second = comparisonValues.length ? calculateChartPoints(comparisonValues.filter(item => Number.isFinite(item.value)).slice(-365), width, height) : null;
+      const path = points => points.map((point, index) => (index ? 'L' : 'M') + point.x.toFixed(1) + ',' + point.y.toFixed(1)).join(' ');
+      const area = first.points.length ? path(first.points) + ' L ' + first.points[first.points.length - 1].x + ',' + (height - 24) + ' L ' + first.points[0].x + ',' + (height - 24) + ' Z' : '';
+      const label = primary[0].date + ' → ' + primary[primary.length - 1].date;
+      const replayX = 42 + (replayPosition / 100) * (width - 54);
+      chart.innerHTML = '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none"><line class="chart-grid" x1="42" y1="30" x2="488" y2="30"/><line class="chart-grid" x1="42" y1="82" x2="488" y2="82"/><line class="chart-grid" x1="42" y1="134" x2="488" y2="134"/><path class="chart-area" d="' + area + '"/><path class="chart-line" d="' + path(first.points) + '"/>' + (second ? '<path class="chart-line" style="stroke:#c95b4e" d="' + path(second.points) + '"/>' : '') + '<line x1="' + replayX.toFixed(1) + '" y1="24" x2="' + replayX.toFixed(1) + '" y2="146" stroke="#963c40" stroke-width="1.5" stroke-dasharray="4 3"/><text class="chart-label" x="5" y="34">' + formatNumber(first.max) + '</text><text class="chart-label" x="10" y="138">' + formatNumber(first.min) + '</text><text class="chart-label" x="42" y="163">' + label + '</text></svg>';
+      chart.setAttribute('aria-label', 'Daily mean flow hydrograph from ' + label + (second ? ', with comparison gage overlay' : ''));
+    }
+    async function renderLiveDetails(gage) {
+      document.getElementById('detail-name').textContent = gage.name;
+      document.getElementById('detail-site').textContent = 'USGS ' + gage.site;
+      document.getElementById('current-flow').innerHTML = gage.current ? formatNumber(gage.current.value, 1) + ' <small>cfs</small>' : '— <small>cfs</small>';
+      document.getElementById('reading-time').textContent = gage.current ? formatDateTime(gage.current.time) : 'No recent reading';
+      document.getElementById('drainage-area').innerHTML = Number.isFinite(gage.area) ? formatNumber(gage.area, 1) + ' <small>sq mi</small>' : '— <small>sq mi</small>';
+      document.getElementById('coordinates').innerHTML = gage.lat.toFixed(3) + '° N<br>' + Math.abs(gage.lng).toFixed(3) + '° W';
+      document.getElementById('flow-status').textContent = gage.flowCategory.label + (gage.flowCategory.ratio ? ' (' + Math.round(gage.flowCategory.ratio * 100) + '% of median)' : '');
+      document.querySelector('.status').textContent = gage.current ? calculateFreshness(gage.current.time) : 'Historical site';
+      document.getElementById('usgs-link').href = 'https://waterdata.usgs.gov/monitoring-location/' + gage.site + '/';
+      document.getElementById('annual-mean').innerHTML = 'Loading…';
+      if (!gage.daily.length && !gage.dailyError) try { gage.daily = await loadDaily(gage.site); } catch (error) { gage.dailyError = error.message; }
+      document.getElementById('annual-mean').innerHTML = Number.isFinite(calculateAnnualMean(gage.daily)) ? formatNumber(calculateAnnualMean(gage.daily), 1) + ' <small>cfs</small>' : '— <small>cfs</small>';
+      const comparison = compareLiveSite ? liveGages.find(item => item.site === compareLiveSite) : null;
+      if (comparison && !comparison.daily.length && !comparison.dailyError) try { comparison.daily = await loadDaily(comparison.site); } catch (error) { comparison.dailyError = error.message; }
+      renderHydrograph(gage.daily, comparison ? comparison.daily : []);
+      document.getElementById('compare-summary').innerHTML = comparison ? '<strong>Comparing selected gages</strong><br>Peak-flow date difference: ' + (calculatePeakLag(gage.daily, comparison.daily) ?? '—') + ' days' : '<strong>Compare two gages</strong><br>Choose another site to view synchronized hydrographs.';
+    }
+    function renderLiveApp() {
+      const filtered = calculateLiveFilteredGages();
+      if (filtered.length && !filtered.some(gage => gage.site === selectedLiveSite)) selectedLiveSite = filtered[0].site;
+      renderLiveList(filtered);
+      renderLiveMarkers(filtered);
+      renderComparisonOptions();
+      document.querySelector('.panel-head p').innerHTML = '<span id="gage-count">' + filtered.length + '</span> sites shown · ' + document.getElementById('recency').value.toLowerCase();
+      const selected = liveGages.find(gage => gage.site === selectedLiveSite);
+      if (selected) renderLiveDetails(selected);
+    }
+    function selectLiveGage(site) {
+      selectedLiveSite = site;
+      const url = new URL(location.href);
+      url.searchParams.set('site', site);
+      history.replaceState({}, '', url);
+      renderLiveApp();
+    }
+    async function loadLiveData() {
+      document.getElementById('map-status').textContent = 'Loading live USGS monitoring locations…';
+      const [locations, recentFlows] = await Promise.all([loadLocations(), loadRecentFlows()]);
+      liveGages = locations.map(gage => { const current = recentFlows.get(gage.site); return { ...gage, current, historical: !current }; });
+      if (!liveGages.some(gage => gage.site === selectedLiveSite)) selectedLiveSite = liveGages.find(gage => !gage.historical)?.site || liveGages[0]?.site;
+      document.getElementById('map-status').textContent = liveGages.filter(gage => !gage.historical).length + ' active streamgages loaded from the modern USGS API.';
+      renderLiveApp();
+      enrichGages().then(() => { liveGages.forEach(gage => { if (gage.current) gage.flowCategory = calculateFlowCategory(gage.current.value, gage.normal); }); renderLiveApp(); });
+    }
+    ['search', 'state', 'category', 'recency', 'historical'].forEach(id => document.getElementById(id).addEventListener('change', renderLiveApp));
+    document.getElementById('reset').addEventListener('click', () => { document.getElementById('search').value = ''; document.getElementById('state').selectedIndex = 0; document.getElementById('category').selectedIndex = 0; document.getElementById('recency').selectedIndex = 0; document.getElementById('historical').checked = false; selectedLiveSite = liveGages.find(gage => !gage.historical)?.site || selectedLiveSite; compareLiveSite = ''; renderLiveApp(); });
+    document.getElementById('compare-site').addEventListener('change', event => { compareLiveSite = event.target.value; renderLiveApp(); });
+    document.getElementById('replay').addEventListener('input', event => { replayPosition = Number(event.target.value); const selected = liveGages.find(gage => gage.site === selectedLiveSite); if (selected) renderHydrograph(selected.daily, compareLiveSite ? (liveGages.find(gage => gage.site === compareLiveSite)?.daily || []) : []); });
+    document.getElementById('retry').addEventListener('click', () => { document.getElementById('retry').hidden = true; loadLiveData().catch(error => { document.getElementById('map-status').textContent = 'USGS data could not be loaded: ' + error.message; document.getElementById('retry').hidden = false; }); loadBoundary().catch(error => { document.getElementById('map-status').textContent = 'USGS basin boundary could not be loaded: ' + error.message; document.getElementById('retry').hidden = false; }); });
+    loadLiveData().catch(error => { document.getElementById('map-status').textContent = 'USGS data could not be loaded: ' + error.message; document.getElementById('retry').hidden = false; });
+    loadBoundary().catch(error => { document.getElementById('map-status').textContent = 'USGS basin boundary could not be loaded: ' + error.message; document.getElementById('retry').hidden = false; });
+  </script>
+</body>
+</html>
