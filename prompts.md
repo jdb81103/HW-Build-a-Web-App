@@ -1,0 +1,19 @@
+# Prompt log
+
+This file records the prompts used to develop and correct the Bear River Gage Explorer. The final app and specification were reviewed against [VALIDATION.md](./VALIDATION.md) before submission.
+
+## Prompt 1 — initial build
+
+> Build a responsive web app called Bear River Gage Explorer. Let users explore current and recent streamflow at USGS streamgages in the Bear River basin (HUC 1601). Use a map as the primary interaction, show active gages, let users select a gage, and display the latest reading, metadata, and a one-year daily-flow chart. Add search, filters, a text fallback, loading/error states, source attribution, and accessible keyboard interactions. Use modern USGS Water Data APIs and do not use `waterservices.usgs.gov`.
+
+## Prompt 2 — data and validation correction
+
+> Replace placeholder-only behavior with live modern USGS API requests for the HUC 1601 boundary, monitoring locations, continuous values, and daily values. Keep historical sites out of the default active view, label provisional values, calculate the annual mean from valid daily values only, and document three validation sites plus the expected values and official URLs. Add a retry path for failed live requests and preserve the text list if the map cannot render.
+
+## Corrections retained in the final version
+
+- The implementation uses `api.waterdata.usgs.gov` and contains no `waterservices.usgs.gov` request.
+- Live API results replace the initial mock gage data when available; the UI keeps a clear error/retry state instead of silently treating stale data as live.
+- The default network is limited to recent streamflow sites, while historical sites remain available through the explicit toggle.
+- Daily means exclude null values from both the sum and count, and the annual-mean validation result is documented as 123.8 cfs for site 10011500.
+- Validation site numbers, official URLs, drainage areas, app flow results, and the 2026-12-01 check date are recorded in [VALIDATION.md](./VALIDATION.md).

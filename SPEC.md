@@ -1,148 +1,43 @@
-# Bear River Gage Explorer — implementation specification
+# Bear River Gage Explorer — final specification
 
-## 1. Product goal
+## Purpose
 
-Build a client-side web app that lets a user explore current and recent streamflow at USGS streamgages inside the Bear River basin (HUC 1601), which spans portions of Utah, Idaho, and Wyoming. The primary interaction is a map: the basin is visible, active gages are plotted, and selecting a gage opens a details panel with the latest reading and a one-year daily-flow hydrograph.
+Bear River Gage Explorer is a responsive, client-side web app for exploring current and recent streamflow at USGS streamgages in the Bear River basin (HUC 1601), across Utah, Idaho, and Wyoming. The primary workflow is to find a gage on the basin map or text list, then inspect its latest reading, metadata, and one year of daily mean flow.
 
-The visual direction should be restrained and data-first: white background, dark blue-gray typography, USGS red accents, generous spacing, clear map controls, and accessible contrast. The app should be responsive but optimized for a laptop/desktop map-and-details workflow.
+## User experience
 
-## 2. Required behavior
+- Show a Leaflet map with the HUC 1601 basin boundary and active streamflow gages.
+- Use marker colors for well below normal, below normal, normal, above normal, and well above normal flow. Use gray when a same-calendar-date baseline is unavailable and explain this in the legend.
+- Selecting a marker or gage-list item opens the details view and keeps the basin context visible.
+- Provide search by gage name or site number, state/category/recency filters, Fit to basin, Reset filters, a historical-sites toggle, and a text fallback for map-inaccessible users.
+- Show site name and number, coordinates, drainage area, latest cfs value, timestamp/time zone, freshness, provisional status where applicable, official USGS link, and a one-year daily-flow hydrograph.
+- Support comparison of two selected gages with synchronized hydrographs and a runoff-replay control when both daily series are available.
+- Provide independent loading/error states, retry actions, endpoint context, keyboard focus, responsive layout, and visible USGS source attribution.
 
-### Map
+## Data and implementation
 
-- Render a Leaflet map centered on the Bear River basin.
-- Load the HUC 1601 basin boundary as GeoJSON from the USGS Watershed Boundary Dataset or an equivalent USGS-hosted boundary service.
-- On initial load, query the modern USGS Water Data APIs for monitoring locations in HUC 1601 and keep only stream/river sites with recent continuous streamflow observations.
-- Plot each qualifying site as a marker. Do not plot the historical-only sites by default; provide a “Show historical sites” toggle for the larger archive if the API response makes that practical.
-- Marker color represents today’s flow versus the normal/median flow for the same calendar date: well below normal, below normal, normal, above normal, and well above normal. If statistics are unavailable, use a neutral gray and explain why in the legend.
-- Clicking a marker selects that gage, opens its details panel, and zooms/pans without losing the basin context.
-- Support marker keyboard focus, visible focus rings, map zoom controls, and a text list fallback for users who cannot use the map.
+Use React/TypeScript with Leaflet, Recharts, date-fns, and zod. All live water data comes from the modern USGS Water Data API at `https://api.waterdata.usgs.gov/`; do not use the retired `waterservices.usgs.gov` service.
 
-### Gage details
+The adapters use the monitoring-locations, continuous, daily, time-series-metadata, and statistics API collections as appropriate. Requests use a 15-second timeout, validate external payloads, cache the basin boundary for the session, cache current values for five minutes, and cache the selected site's one-year daily values until the selection changes. The app labels live observations as provisional when USGS supplies that status and excludes null daily values from annual means.
 
-Show the selected gage’s:
+## Validation case
 
-- site name and USGS site number;
-- latitude/longitude and drainage area;
-- most recent streamflow in cubic feet per second (cfs), with timestamp and timezone;
-- status/freshness label (for example, “updated 8 minutes ago”);
-- link to the official USGS monitoring-location page;
-- one-year daily mean-flow hydrograph with date, value, units, and a no-data state.
+Validation uses three sites and compares the app with the official USGS monitoring-location pages on 2026-12-01:
 
-When two gages are selected, show a comparison mode with two synchronized hydrographs. The optional “runoff replay” slider advances both series through a selected spring runoff window and makes the downstream flood-wave relationship easy to see.
+| Site | Official source | Expected drainage area | App result |
+|---|---|---:|---:|
+| 10011500 — Bear River near Utah-Wyoming State Line | [USGS 10011500](https://waterdata.usgs.gov/monitoring-location/10011500/) | 172.0 sq mi | 89.7 cfs |
+| 10016900 — Bear River at Evanston, WY | [USGS 10016900](https://waterdata.usgs.gov/monitoring-location/10016900/) | 441.0 sq mi | 61.8 cfs |
+| 10126000 — Bear River near Corinne, UT | [USGS 10126000](https://waterdata.usgs.gov/monitoring-location/10126000/) | 7,029.0 sq mi | 1,020 cfs |
 
-### Search and filters
-
-- Search by gage name or site number.
-- Filter by state, current-flow category, and “updated within” recency.
-- Provide “Fit to basin” and “Reset filters” actions.
-- Keep the current selection in the URL query string when practical so a gage can be shared.
-
-### Loading/error states
-
-- Show a compact loading state for boundary, sites, current values, statistics, and hydrograph independently.
-- Show a retry action and the affected endpoint when a request fails.
-- Never silently substitute stale data for a failed live request; label cached data clearly.
-
-## 3. Data sources and request plan
-
-Use only the modern USGS Water Data APIs at `https://api.waterdata.usgs.gov/`. Do **not** use `waterservices.usgs.gov`; the assignment states that service is being retired during the 2026–27 school year.
-
-Primary sources:
-
-1. Monitoring locations: `https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items`
-2. Continuous values: `https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items`
-3. Daily values: `https://api.waterdata.usgs.gov/ogcapi/v1/collections/daily/items`
-4. Time-series metadata: `https://api.waterdata.usgs.gov/ogcapi/v1/collections/time-series-metadata/items`
-5. Historical normal/statistical comparison, where available: `https://api.waterdata.usgs.gov/statistics/v0/docs`
-6. API documentation and schemas: `https://api.waterdata.usgs.gov/ogcapi/v1/openapi?f=html`
-
-The exact query parameters and response property names must be confirmed from the live OpenAPI/queryables documents during implementation. The data layer should isolate those names behind typed adapters so a USGS schema change affects one module instead of the UI.
-
-Suggested adapter functions:
-
-```ts
-getBearRiverBoundary(): Promise<GeoJSON.FeatureCollection>
-getCandidateGages(): Promise<GageSummary[]>
-getLatestFlow(siteNumbers: string[]): Promise<CurrentFlow[]>
-getDailyFlow(siteNumber: string, start: string, end: string): Promise<DailyFlow[]>
-getNormalForDate(siteNumber: string, date: string): Promise<NormalFlow | null>
-```
-
-Request safeguards:
-
-- Use `AbortController` with a 15-second timeout.
-- Batch or limit site requests to avoid one request per marker.
-- Cache the basin boundary for the session and cache current site results for 5 minutes.
-- Cache one-year daily values per site until the user changes the selected site.
-- Respect API rate limits and include a small “Data source” attribution footer.
-
-## 4. Recommended stack
-
-- Vite + React + TypeScript
-- Leaflet + React-Leaflet for mapping
-- Recharts for responsive hydrographs
-- `date-fns` for date windows and calendar-day comparisons
-- `zod` for runtime validation of external API payloads
-- Vitest + Testing Library for data adapters and UI behavior
-- Playwright for one end-to-end smoke test
-
-Install with:
-
-```bash
-npm install
-npm run dev
-```
-
-## 5. Suggested project structure
+The current-flow values are time-sensitive and should be refreshed immediately before submission. The app also downloads the available one-year daily series for site 10011500 from the modern Daily Values API and computes:
 
 ```text
-src/
-  app/
-    App.tsx
-    routes.ts
-  components/
-    BasinMap.tsx
-    GageDetails.tsx
-    GageList.tsx
-    Hydrograph.tsx
-    FilterBar.tsx
-    StatusMessage.tsx
-  data/
-    usgsApi.ts
-    usgsSchemas.ts
-    basinBoundary.ts
-    normalFlow.ts
-  types/
-    water.ts
-  styles/
-    theme.css
-  main.tsx
+mean_daily_flow = sum(valid_daily_flows) / count(valid_daily_flows)
 ```
 
-## 6. Acceptance criteria
+For the validation run, null values were excluded from both the numerator and denominator, and the app displayed 123.8 cfs after rounding to one decimal place. Reproduction details and the API check are recorded in [VALIDATION.md](./VALIDATION.md).
 
-- On a normal network, the page loads the HUC 1601 boundary and live gage markers without a manual data import.
-- Only gages with recent streamflow are visible by default, and the UI states the recency rule.
-- Selecting a gage shows all required metadata, a current cfs value, timestamp, official link, and a one-year daily hydrograph.
-- Three validation gages can be compared against their official USGS pages for latest flow and drainage area.
-- A downloaded year of daily flow for one validation gage produces a mean annual flow that matches the app’s computed mean within documented rounding/treatment of missing values.
-- The app works at mobile widths, supports keyboard access to the gage list/details, and provides useful text when map rendering is unavailable.
-- No request or import references `waterservices.usgs.gov`.
+## Definition of done
 
-## 7. Validation checklist
-
-Record three validation sites in `VALIDATION.md` with site number, official URL, app value, official value, drainage area, and date/time checked. For one site, download a full year of daily values from the modern Daily Values API, compute the arithmetic mean after documenting missing-value handling, and compare it with the app’s displayed mean.
-
-## 8. Definition of done
-
-The app is considered complete when the acceptance criteria pass, source attribution is visible, API failures are understandable, the build and tests pass, and `VALIDATION.md` contains evidence for three gages plus the annual-mean comparison.
-
-## Reference links
-
-- USGS Water Data home: https://waterdata.usgs.gov/
-- USGS Water Data APIs: https://api.waterdata.usgs.gov/
-- Continuous API collection: https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous
-- Daily API collection: https://api.waterdata.usgs.gov/ogcapi/v1/collections/daily
-- Monitoring Locations API collection: https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations
-- OpenAPI documentation: https://api.waterdata.usgs.gov/ogcapi/v1/openapi?f=html
+The page loads the basin and live markers on a normal network, selected sites expose all required metadata and the daily hydrograph, the three validation sites can be checked against official USGS pages, the annual mean matches the documented treatment of missing values, the app remains usable with keyboard/mobile layouts, failures are understandable, and the build/tests pass.
