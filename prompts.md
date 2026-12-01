@@ -57,3 +57,13 @@ Result: the geographic map layer was restored; no build was run.
 Changes: replaced the CARTO basemap with Esri's public World Street Map tile service, retaining attribution and removing the API-key requirement. The blocked OSM tile endpoint is still not used.
 
 Result: the API-key watermark fix was applied; no build was run.
+
+## Prompt 8 — build the desktop app
+
+> Read spec.md and build the desktop app it describes. Use index.html as a reference for how the app should behave.
+
+Changes: added `app.py`, a dependency-light Tkinter desktop application with a searchable/filterable gage list, Canvas basin map fallback, colored gage markers, live modern-USGS API loading on a worker thread, selected-gage details, official USGS links, daily-flow chart, annual-mean calculation, comparison control, loading/error states, historical-site toggle, and validation fallback data. No existing web reference files were removed.
+
+Validation: `app.py` compiled successfully with system Python 3.15.2. A focused runtime check produced `annual_mean=150.0`, `category=Above normal`, and `fallback_gages=3` for the synthetic validation input. The GUI itself was not launched in this headless check.
+
+Result: the desktop app implementation and focused checks worked.
