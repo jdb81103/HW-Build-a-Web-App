@@ -41,3 +41,11 @@ Result: the specification update worked; commit completed.
 Changes: removed the public OpenStreetMap volunteer tile-server request from `index.html`. The Leaflet map now uses its styled basin background with the USGS basin boundary and gage markers, avoiding the 403 tile-policy error while preserving map interaction.
 
 Result: the fix was applied; no build was run.
+
+## Prompt 6 — missing geographic basemap
+
+> I cannot see the map; the screenshot only shows the basin outline and markers.
+
+Changes: restored a geographic basemap in `index.html` using CARTO's hosted light tiles with OpenStreetMap/CARTO attribution. The blocked public OSM tile endpoint remains removed, while the basin boundary and gage markers stay interactive above the basemap.
+
+Result: the geographic map layer was restored; no build was run.
