@@ -34,4 +34,15 @@ To reproduce the check:
 
 - The app uses https://api.waterdata.usgs.gov/ and the USGS Watershed Boundary Dataset service.
 - The retired waterservices.usgs.gov service is not used.
+
+## Property check
+
+The desktop app also passes a hand-worked proportionality and missing-value check:
+
+| Input | Expected mean | Actual mean | Result |
+|---|---:|---:|---|
+| `[100, null, 200]` | 150.0 | 150.0 | Pass |
+| `[200, null, 400]` | 300.0 | 300.0 | Pass |
+
+Null is excluded from the numerator and denominator, and doubling every valid input doubles the mean.
 - Flow-status colors use a same-calendar-date, ±14-day median baseline from the available daily history. If that baseline is unavailable, the marker is gray and the status is “Not available.”

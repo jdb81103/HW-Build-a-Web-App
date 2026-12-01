@@ -67,3 +67,13 @@ Changes: added `app.py`, a dependency-light Tkinter desktop application with a s
 Validation: `app.py` compiled successfully with system Python 3.15.2. A focused runtime check produced `annual_mean=150.0`, `category=Above normal`, and `fallback_gages=3` for the synthetic validation input. The GUI itself was not launched in this headless check.
 
 Result: the desktop app implementation and focused checks worked.
+
+## Prompt 9 — requirements audit and fixes
+
+> Does the app follow the requirements in the screenshot? If not, add or fix it.
+
+Changes: audited the Tkinter entry point, spec, validation record, prompt log, README, and commit history. Added `README.md` with installation/run instructions; expanded `SPEC.md` with seven explicit course sections, a Platform section, Option A feature list, and expected-versus-actual validation results; added a proportionality/missing-value property check to `VALIDATION.md`.
+
+Validation: the repository already had more than five meaningful commits; the missing documentation and validation details were added without changing the original web reference. No build was run.
+
+Result: the requirements gaps were fixed.
