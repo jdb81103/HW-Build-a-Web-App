@@ -17,3 +17,11 @@ This file records the prompts used to develop and correct the Bear River Gage Ex
 - The default network is limited to recent streamflow sites, while historical sites remain available through the explicit toggle.
 - Daily means exclude null values from both the sum and count, and the annual-mean validation result is documented as 123.8 cfs for site 10011500.
 - Validation site numbers, official URLs, drainage areas, app flow results, and the 2026-12-01 check date are recorded in [VALIDATION.md](./VALIDATION.md).
+
+## Prompt 3 — repository instructions
+
+> Create an AGENTS.md at the top level of this project containing the two requested workflow instructions, then commit. Do not build anything else.
+
+Changes: added the top-level `AGENTS.md` with the exact two requested lines and recorded this request here. No build or other verification was run, per request.
+
+Result: the file update worked; commit pending.
