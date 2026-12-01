@@ -25,3 +25,11 @@ This file records the prompts used to develop and correct the Bear River Gage Ex
 Changes: added the top-level `AGENTS.md` with the exact two requested lines and recorded this request here. No build or other verification was run, per request.
 
 Result: the file update and commit worked.
+
+## Prompt 4 — desktop application specification
+
+> Update spec.md to describe a Python desktop app using Tkinter. Don't build anything.
+
+Changes: updated `spec.md` to specify a Python 3/Tkinter desktop application, including its UI layout, optional map/chart components, threaded network requests, modern USGS API data layer, validation case, and desktop-oriented definition of done. No build was run.
+
+Result: the specification update worked; commit completed.
