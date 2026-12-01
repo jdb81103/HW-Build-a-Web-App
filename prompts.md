@@ -77,3 +77,11 @@ Changes: audited the Tkinter entry point, spec, validation record, prompt log, R
 Validation: the repository already had more than five meaningful commits; the missing documentation and validation details were added without changing the original web reference. No build was run.
 
 Result: the requirements gaps were fixed.
+
+## Prompt 10 — prepare the final submission
+
+> Give me everything I need to be able to turn in the assignment, including the required zipped project folder and submission instructions.
+
+Changes: renamed the specification to the required lowercase `spec.md`, updated the README link, verified the required submission files, and prepared a zip package outside the repository containing the project files. The package includes `app.py`, `spec.md`, `prompts.md`, `README.md`, `AGENTS.md`, `VALIDATION.md`, `index.html`, and `package.json`.
+
+Result: the submission package was prepared successfully; no application build was run.

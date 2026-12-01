@@ -25,7 +25,7 @@ Search by gage name or site number, choose state/flow/recency filters, select a 
 
 ## Validation and project records
 
-- [SPEC.md](./SPEC.md) contains the seven required sections, Platform section, Option A feature list, and validation results.
+- [spec.md](./spec.md) contains the seven required sections, Platform section, Option A feature list, and validation results.
 - [VALIDATION.md](./VALIDATION.md) contains the three-gage reference check and annual-mean reproduction procedure.
 - [prompts.md](./prompts.md) records each request, change, and result.
 - [AGENTS.md](./AGENTS.md) defines the required prompt-log and commit workflow.
